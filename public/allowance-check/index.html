@@ -13,6 +13,8 @@
    COLOUR/TYPE: 코발트 #2340c8, 종이 흰색, 경보 빨강 / IBM Plex Sans KR
    LAYOUT: 표지 띠(제목·이번 달 숫자·그림) → 경보 → 달력+하루 카드 → 도구 카드 */
 :root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0d1016);--card:light-dark(#ffffff,#161a23);--panel:light-dark(#f4f6fb,#1d2230);--line:light-dark(#e3e7ef,#283041);--ink:light-dark(#151a26,#e8ecf4);--mute:light-dark(#5d6577,#9aa3b5);--brand:light-dark(#2340c8,#5b78ff);--hero:light-dark(#2340c8,#141f5c);--red:#e5281c;--redbg:light-dark(#fff0ee,#3a1614);--ok:light-dark(#0b7a48,#50d394);--sh:0 1px 2px rgb(20 30 60/.06),0 8px 24px rgb(20 30 60/.07)}
+:root[data-accent=purple]{--brand:light-dark(#6a3bd6,#a68bff);--hero:light-dark(#5b2fc7,#251650)}
+:root[data-accent=pink]{--brand:light-dark(#d12d6a,#ff79a8);--hero:light-dark(#d23a72,#4b1530)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
@@ -22,7 +24,7 @@ h2{font-size:20px;margin:0 0 14px;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
 button:hover{border-color:var(--brand)}button:active{transform:translateY(1px)}
-button.pri{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;box-shadow:0 4px 12px rgb(35 64 200/.25)}
+button.pri{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 30%,transparent)}
 button.pri:hover{filter:brightness(1.08)}button:disabled{opacity:.45;cursor:default;box-shadow:none}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
 input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
@@ -42,6 +44,9 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
 .stats span{font-size:13px;color:rgb(255 255 255/.75)}
 .stats .hot{background:#fff;color:var(--red);border-color:#fff}.stats .hot span{color:#9a3a33}
 .save{display:block;margin-top:14px;font-size:13px;color:rgb(255 255 255/.7)}
+.acc{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:rgb(255 255 255/.75)}
+.acc button{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;border:2px solid rgb(255 255 255/.6);box-shadow:none}
+.acc button[aria-pressed=true]{border:3px solid #fff;box-shadow:0 0 0 2px rgb(0 0 0/.15)}
 .art{width:100%;height:auto;max-height:320px;filter:drop-shadow(0 18px 30px rgb(0 0 30/.3))}
 @media(max-width:760px){.hero-in{grid-template-columns:minmax(0,1fr)}.art{max-height:200px}}
 @media(max-width:600px){.stats{gap:6px}.stats div{padding:10px}.stats b{font-size:18px}.stats span{font-size:12px}.art{max-height:170px}.hero-in{gap:12px}}
@@ -64,14 +69,14 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
 .calhead button{min-width:44px;padding:0 12px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .wd{font-size:13px;color:var(--mute);text-align:center;padding:2px 0 6px;font-weight:500}
-.wd:first-child{color:var(--red)}.wd:last-child{color:var(--brand)}
+.wd:first-child{color:var(--red)}.wd:last-child{color:light-dark(#2a5bd7,#6f9bff)}
 .cell{min-height:100px;border:1px solid transparent;border-radius:12px;padding:6px;cursor:pointer;background:var(--panel);text-align:left;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;transition:border-color .15s,background .15s}
 .cell:hover{border-color:color-mix(in srgb,var(--brand) 45%,transparent)}
 .cell.out{opacity:.38}.cell.sel{border-color:var(--brand);background:var(--card);box-shadow:0 0 0 2px var(--brand)}
 .cell.bad{background:var(--redbg)}
 .dn{font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
 .dn span:first-child{min-width:24px;height:24px;display:inline-grid;place-items:center;border-radius:12px}
-.cell.sun .dn span:first-child{color:var(--red)}.cell.sat .dn span:first-child{color:var(--brand)}
+.cell.sun .dn span:first-child{color:var(--red)}.cell.sat .dn span:first-child{color:light-dark(#2a5bd7,#6f9bff)}
 .cell.today .dn span:first-child{background:var(--brand);color:#fff}
 .chip{display:block;font-size:12px;line-height:1.35;margin-top:3px;padding:2px 6px;border-left:3px solid var(--c);border-radius:5px;background:color-mix(in srgb,var(--c) 13%,var(--card));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.x{outline:2px solid var(--red);outline-offset:-1px}
@@ -143,6 +148,7 @@ footer.band{font-size:14px;color:var(--mute);padding-bottom:40px}
         <div><b id="stH">0시간</b><span><span class="stm">이번 달</span> 지도 시간</span></div>
       </div>
       <span class="save" id="saveState">저장 위치 확인 중…</span>
+      <div class="acc" id="acc">색상<button data-a="blue" style="background:#2340c8" aria-label="파란색"></button><button data-a="purple" style="background:#6a3bd6" aria-label="보라색"></button><button data-a="pink" style="background:#d12d6a" aria-label="분홍색"></button></div>
     </div>
     <svg class="art" viewBox="0 0 420 290" role="img" aria-label="방과후와 면접 지도 시간이 겹친 부분을 빨갛게 짚어 주는 시간표 그림">
       <g transform="rotate(4 210 150)" opacity=".5"><rect x="52" y="34" width="330" height="222" rx="18" fill="#fff"/></g>
@@ -592,6 +598,9 @@ $('#copyJson').onclick=()=>copy(JSON.stringify(S),'백업 내용을 복사했습
 $('#impBtn').onclick=()=>{try{const o=JSON.parse($('#impBox').value);if(!Array.isArray(o.entries))throw 0;snap();S=Object.assign({presets:DEF_PRESETS,students:''},o,{sample:false});S.entries=S.entries.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&/^\d\d:\d\d$/.test(x.s)&&/^\d\d:\d\d$/.test(x.e)&&COLOR[x.type]);save();renderPresets();render();toast('불러왔습니다',false,true)}catch(e){toast('백업 내용을 읽지 못했어요',true)}};
 $('#wipe').onclick=()=>{snap();S.entries=[];S.sample=false;save();render();toast('모두 삭제했습니다',false,true)};
 
+function setAcc(a){document.documentElement.dataset.accent=a;$$('#acc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem(KEY+'-accent',a)}catch(e){}}
+let acc0='purple';try{acc0=localStorage.getItem(KEY+'-accent')||'purple'}catch(e){}
+setAcc(acc0);$('#acc').onclick=e=>{const b=e.target.closest('[data-a]');if(b)setAcc(b.dataset.a)};
 renderPresets();render();
 
 (()=>{let ok=true;try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e){ok=false}
