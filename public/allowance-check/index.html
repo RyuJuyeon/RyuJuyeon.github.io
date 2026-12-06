@@ -385,7 +385,7 @@ function renderDay(){
   const l=S.entries.filter(x=>x.date===sel).sort((a,b)=>a.s.localeCompare(b.s));
   const T0=7*60,T1=23*60,pc=m=>Math.max(0,Math.min(100,(m-T0)/(T1-T0)*100));
   let tl='<div class="tl">'+l.map(x=>'<div class="blk'+(C.hit[x.id]?' x':'')+'" title="'+esc(nm(x))+'" style="left:'+pc(mins(x.s))+'%;width:'+Math.max(.8,pc(mins(x.e))-pc(mins(x.s)))+'%;background:'+COLOR[x.type]+'"></div>').join('')+[8,10,12,14,16,18,20,22].map(h=>'<span class="tk" style="left:'+pc(h*60)+'%">'+h+'</span>').join('')+'</div>';
-  $('#day').innerHTML='<h2>'+esc(lab(sel))+'</h2>'+tl+(l.length?l.map(x=>{const c=C.hit[x.id];return '<div class="row'+(c?' x':'')+'"><span class="t">'+esc(x.s)+'–'+esc(x.e)+'</span><div><div class="k" style="color:'+COLOR[x.type]+'">'+esc(x.type)+'</div>'+esc(x.name)+(x.memo?' <span style="color:var(--mute);font-size:14px">'+esc(x.memo)+'</span>':'')+(c?'<div class="warn">겹침: '+c.map(y=>esc(nm(y))+' '+esc(y.s)+'–'+esc(y.e)).join(', ')+'</div>':'')+'</div><div class="acts"><button data-ed="'+x.id+'">수정</button><button data-del="'+x.id+'">삭제</button></div></div>'}).join(''):'<p class="hint">이 날은 일정이 없습니다. 아래에서 등록하세요.</p>');
+  $('#day').innerHTML='<h2>'+esc(lab(sel))+'</h2>'+tl+(l.length?l.map(x=>{const c=C.hit[x.id];return '<div class="row'+(c?' x':'')+'"><span class="t">'+esc(x.s)+'–'+esc(x.e)+'</span><div><div class="k" style="color:color-mix(in srgb,'+COLOR[x.type]+' 55%,var(--ink))">'+esc(x.type)+'</div>'+esc(x.name)+(x.memo?' <span style="color:var(--mute);font-size:14px">'+esc(x.memo)+'</span>':'')+(c?'<div class="warn">겹침: '+c.map(y=>esc(nm(y))+' '+esc(y.s)+'–'+esc(y.e)).join(', ')+'</div>':'')+'</div><div class="acts"><button data-ed="'+x.id+'">수정</button><button data-del="'+x.id+'">삭제</button></div></div>'}).join(''):'<p class="hint">이 날은 일정이 없습니다. 아래에서 등록하세요.</p>');
 }
 
 function toast(msg,bad,undo){
@@ -458,7 +458,7 @@ let parsed=[];
 $('#parseBtn').onclick=()=>{
   const lines=$('#pasteBox').value.split(/\r?\n/).filter(l=>l.trim());parsed=[];let fail=[];
   lines.forEach(l=>{const p=parseLine(l);p?parsed.push(p):fail.push(l)});
-  $('#pastePrev').innerHTML=parsed.map(p=>{const c=clash(p.date,p.s,p.e);return '<div class="r'+(c.length?' no':'')+'"><span style="color:'+COLOR[p.type]+';font-weight:700;font-size:13px">'+esc(p.type)+'</span><b>'+esc(lab(p.date))+' '+esc(p.s)+'–'+esc(p.e)+'</b><span>'+esc(p.name)+(c.length?' <b>겹침: '+esc(c.map(nm).join(', '))+'</b>':'')+'</span></div>'}).join('')+(fail.length?'<p class="warn">읽지 못한 줄 '+fail.length+'개: '+fail.slice(0,3).map(esc).join(' / ')+'</p>':'');
+  $('#pastePrev').innerHTML=parsed.map(p=>{const c=clash(p.date,p.s,p.e);return '<div class="r'+(c.length?' no':'')+'"><span style="color:color-mix(in srgb,'+COLOR[p.type]+' 55%,var(--ink));font-weight:700;font-size:13px">'+esc(p.type)+'</span><b>'+esc(lab(p.date))+' '+esc(p.s)+'–'+esc(p.e)+'</b><span>'+esc(p.name)+(c.length?' <b>겹침: '+esc(c.map(nm).join(', '))+'</b>':'')+'</span></div>'}).join('')+(fail.length?'<p class="warn">읽지 못한 줄 '+fail.length+'개: '+fail.slice(0,3).map(esc).join(' / ')+'</p>':'');
   $('#importBtn').disabled=!parsed.length;
 };
 $('#importBtn').onclick=()=>{snap();dropSample();parsed.forEach(p=>S.entries.push(Object.assign({id:uid()},p)));const n=parsed.length;parsed=[];$('#pasteBox').value='';$('#pastePrev').innerHTML='';$('#importBtn').disabled=true;save();render();toast(n+'건 등록했습니다',false,true)};
