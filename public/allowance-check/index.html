@@ -7,85 +7,173 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 차분한 업무 도구, 학교 교무수첩처럼 정확하게
-   IDEA: 노선도처럼 활동 종류마다 고유 색 선, 겹치면 빨간 경보
-   PICTURE: 월간 달력 + 하루 시간 막대(겹침이 바로 보임)
-   COLOUR/TYPE: 흰 바탕, 먹색 글씨, 종류별 색, 경보 빨강 / IBM Plex Sans KR
-   LAYOUT: 상단 경보줄, 달력·하루 패널, 아래 등록·빈시간·출석부 탭 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--panel:light-dark(#f3f5f7,#181c22);--line:light-dark(#dde2e7,#2a3039);--ink:light-dark(#14171a,#e9edf1);--mute:light-dark(#5b6670,#9aa5b0);--red:#e8251a;--redbg:light-dark(#fdeceb,#3a1513);--ok:light-dark(#0a7a45,#4fd18d)}
+/* VOICE: 믿음직한 교무 도구, 깔끔하지만 따뜻하게
+   IDEA: 출석부 표지 + 시간표 카드 — 종류별 색 막대가 겹치면 빨간 경보
+   PICTURE: 코발트 표지 띠 위에 겹침을 짚어 주는 시간표 카드 일러스트, 아래 흰 카드 달력
+   COLOUR/TYPE: 코발트 #2340c8, 종이 흰색, 경보 빨강 / IBM Plex Sans KR
+   LAYOUT: 표지 띠(제목·이번 달 숫자·그림) → 경보 → 달력+하루 카드 → 도구 카드 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0d1016);--card:light-dark(#ffffff,#161a23);--panel:light-dark(#f4f6fb,#1d2230);--line:light-dark(#e3e7ef,#283041);--ink:light-dark(#151a26,#e8ecf4);--mute:light-dark(#5d6577,#9aa3b5);--brand:light-dark(#2340c8,#5b78ff);--hero:light-dark(#2340c8,#141f5c);--red:#e5281c;--redbg:light-dark(#fff0ee,#3a1614);--ok:light-dark(#0b7a48,#50d394);--sh:0 1px 2px rgb(20 30 60/.06),0 8px 24px rgb(20 30 60/.07)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
-h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 4px;text-wrap:balance}h2{font-size:21px;margin:0 0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,2.4vw,28px) max(4vw,16px);max-width:1280px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:20px;margin:0 0 14px;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
-button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0a6cff;outline-offset:2px}
-input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
-label{font-size:14px;color:var(--mute);display:block}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+button:hover{border-color:var(--brand)}button:active{transform:translateY(1px)}
+button.pri{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;box-shadow:0 4px 12px rgb(35 64 200/.25)}
+button.pri:hover{filter:brightness(1.08)}button:disabled{opacity:.45;cursor:default;box-shadow:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
 .scroll{overflow-x:auto}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:clamp(16px,2.2vw,24px)}
+
+/* 표지 */
+.hero{background:var(--hero);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:56px;background:var(--bg);border-radius:28px 28px 0 0}
+.hero-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center;max-width:1280px;margin:0 auto;padding:clamp(28px,4vw,48px) max(4vw,16px) 72px}
+.hero .tag{display:inline-block;background:rgb(255 255 255/.14);border:1px solid rgb(255 255 255/.25);border-radius:999px;padding:3px 12px;font-size:14px;margin-bottom:14px}
+.hero .sub{margin:12px 0 22px;color:rgb(255 255 255/.82);max-width:34em}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:600px}
+.stats div{background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18);border-radius:14px;padding:12px 14px}
+.stats b{display:block;font-size:clamp(19px,2.3vw,28px);line-height:1.15;font-variant-numeric:tabular-nums;word-break:keep-all}
+.stats span{font-size:13px;color:rgb(255 255 255/.75)}
+.stats .hot{background:#fff;color:var(--red);border-color:#fff}.stats .hot span{color:#9a3a33}
+.save{display:block;margin-top:14px;font-size:13px;color:rgb(255 255 255/.7)}
+.art{width:100%;height:auto;max-height:320px;filter:drop-shadow(0 18px 30px rgb(0 0 30/.3))}
+@media(max-width:760px){.hero-in{grid-template-columns:minmax(0,1fr)}.art{max-height:200px}}
+@media(max-width:600px){.stats{gap:6px}.stats div{padding:10px}.stats b{font-size:18px}.stats span{font-size:12px}.art{max-height:170px}.hero-in{gap:12px}}
+
+/* 경보 */
+.alertband{margin-top:-40px;position:relative;z-index:2;padding-bottom:0}
+.alert{border-radius:16px;padding:14px 18px;font-weight:500;box-shadow:var(--sh);display:flex;gap:12px;align-items:flex-start}
+.alert::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px;background:currentColor;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 18%,transparent)}
+.alert.bad{background:var(--redbg);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.alert.good{background:var(--card);color:var(--ok)}
+.alert ul{margin:6px 0 0;padding-left:18px;font-weight:400;color:var(--ink);font-size:15px}
+.sample{font-size:14px;color:var(--mute);margin-top:10px}
+.sample button{min-height:34px;font-size:14px;padding:0 12px;margin-left:8px}
+
+/* 달력 */
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.calhead h2{margin:0;flex:1;font-size:24px}
+.calhead button{min-width:44px;padding:0 12px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:13px;color:var(--mute);text-align:center;padding:2px 0 6px;font-weight:500}
+.wd:first-child{color:var(--red)}.wd:last-child{color:var(--brand)}
+.cell{min-height:100px;border:1px solid transparent;border-radius:12px;padding:6px;cursor:pointer;background:var(--panel);text-align:left;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;transition:border-color .15s,background .15s}
+.cell:hover{border-color:color-mix(in srgb,var(--brand) 45%,transparent)}
+.cell.out{opacity:.38}.cell.sel{border-color:var(--brand);background:var(--card);box-shadow:0 0 0 2px var(--brand)}
+.cell.bad{background:var(--redbg)}
+.dn{font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.dn span:first-child{min-width:24px;height:24px;display:inline-grid;place-items:center;border-radius:12px}
+.cell.sun .dn span:first-child{color:var(--red)}.cell.sat .dn span:first-child{color:var(--brand)}
+.cell.today .dn span:first-child{background:var(--brand);color:#fff}
+.chip{display:block;font-size:12px;line-height:1.35;margin-top:3px;padding:2px 6px;border-left:3px solid var(--c);border-radius:5px;background:color-mix(in srgb,var(--c) 13%,var(--card));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.x{outline:2px solid var(--red);outline-offset:-1px}
+.warn{color:var(--red);font-size:12px;font-weight:700}
+@media(max-width:600px){.grid{gap:2px}.cell{min-height:58px;padding:3px;border-radius:8px}.chip{font-size:0;height:5px;padding:0;margin-top:2px;border:0;background:var(--c)}.cell .warn{font-size:0;width:7px;height:7px;border-radius:50%;background:var(--red)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+
+/* 하루 */
+.day h2{font-size:24px;margin-bottom:4px}
+.tl{position:relative;height:56px;margin:10px 0 26px;border-radius:10px;background:var(--panel) repeating-linear-gradient(90deg,transparent 0 calc(6.25% - 1px),var(--line) calc(6.25% - 1px) 6.25%)}
+.tl .blk{position:absolute;top:8px;bottom:8px;border-radius:6px;box-shadow:0 2px 6px rgb(0 0 0/.15)}
+.tl .blk.x{outline:2px solid var(--red);outline-offset:2px}
+.tl .tk{position:absolute;bottom:-21px;font-size:12px;color:var(--mute);transform:translateX(-50%)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;margin-top:8px;border-radius:12px;background:var(--panel)}
+.row .t{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .k{font-size:13px;font-weight:700}
+.row .acts{display:flex;gap:6px}.row .acts button{min-height:38px;padding:0 10px;font-size:14px}
+.row.x{background:var(--redbg)}.row.x .t{color:var(--red)}
+
+/* 도구 */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;background:var(--panel);padding:4px;border-radius:14px;margin-bottom:22px}
+.tabs button{border:0;background:transparent;border-radius:10px;flex:1 1 auto;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end}
+.f .w2{grid-column:span 2}@media(max-width:600px){.f .w2{grid-column:auto}}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:15px;margin:0}
+.chk input{width:20px;min-height:20px;accent-color:var(--brand)}
+.days{display:flex;flex-wrap:wrap;gap:2px 12px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
+.presets button{min-height:36px;font-size:14px;padding:0 12px;border-radius:999px;background:var(--panel);border-color:transparent}
+.presets button:hover{border-color:var(--brand);color:var(--brand)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+pre.ex{background:var(--panel);padding:12px;border-radius:10px;font-size:13px;overflow-x:auto}
+.res{margin-top:16px}
+.res .r{display:grid;grid-template-columns:auto 7em minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);color:var(--ink)}
+.res .r.no{color:var(--mute)}.res .r.no b{color:var(--red)}
+.res .r b{white-space:nowrap}
+table.att{border-collapse:separate;border-spacing:0;font-size:14px;margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.att th,table.att td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 10px;text-align:center;white-space:nowrap}
+table.att th{background:var(--panel);font-weight:500}table.att td.nm{text-align:left}
+table.att th.x{color:var(--red);background:var(--redbg)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:30px 16px;text-align:center;margin-top:14px;display:grid;gap:8px;justify-items:center;background:var(--panel)}
+.drop span{font-size:14px;color:var(--mute)}.drop.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+.np{display:grid;grid-template-columns:28px 9.5em 10.5em 7em 7em minmax(8em,1fr) minmax(9em,1.2fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);min-width:780px}
+.np.h{font-size:13px;color:var(--mute);border-top:0}
+.np input,.np select{min-height:38px;padding:4px 8px;font-size:15px}.np input[type=checkbox]{width:20px;min-height:20px}
+.np .st{font-size:13px}.np .st.x{color:var(--red);font-weight:700}.np .st.d{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;max-width:92vw;z-index:9;box-shadow:0 10px 30px rgb(0 0 0/.25);animation:up .25s ease-out}
+.toast.bad{background:var(--red);color:#fff}
+.toast button{min-height:36px;background:transparent;color:inherit;border-color:currentColor;box-shadow:none}
+@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
+footer.band{font-size:14px;color:var(--mute);padding-bottom:40px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<style>
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-.sub{color:var(--mute);margin:0}
-.save{font-size:14px;color:var(--mute)}
-.alert{margin-top:16px;border-radius:10px;padding:12px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-weight:500}
-.alert.bad{background:var(--redbg);color:var(--red);border:1px solid var(--red)}
-.alert.good{background:var(--panel);color:var(--ok)}
-.alert ul{margin:6px 0 0;padding-left:20px;font-weight:400;color:var(--ink);font-size:15px}
-.sample{font-size:13px;color:var(--mute);margin-top:8px}
-.sample button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
-</style>
-<header class="band" style="padding-bottom:0">
-  <div class="top">
+<header class="hero">
+  <div class="hero-in">
     <div>
+      <span class="tag">선생님용 · 수당 청구 전 확인</span>
       <h1>수당 시간 중복 체크</h1>
-      <p class="sub">야자 감독·방과후·면접 지도·출장 시간이 겹치지 않게 출석부 회차를 잡습니다.</p>
+      <p class="sub">야자 감독·방과후·면접 지도·출장·초과근무 시간이 겹치지 않게 출석부 회차를 잡습니다.</p>
+      <div class="stats">
+        <div><b id="stN">0건</b><span><span class="stm">이번 달</span> 일정</span></div>
+        <div id="stXbox"><b id="stX">0건</b><span><span class="stm">이번 달</span> 겹침</span></div>
+        <div><b id="stH">0시간</b><span><span class="stm">이번 달</span> 지도 시간</span></div>
+      </div>
+      <span class="save" id="saveState">저장 위치 확인 중…</span>
     </div>
-    <span class="save" id="saveState">이 브라우저에 저장 중…</span>
+    <svg class="art" viewBox="0 0 420 290" role="img" aria-label="방과후와 면접 지도 시간이 겹친 부분을 빨갛게 짚어 주는 시간표 그림">
+      <g transform="rotate(4 210 150)" opacity=".5"><rect x="52" y="34" width="330" height="222" rx="18" fill="#fff"/></g>
+      <g transform="rotate(-2.5 210 150)">
+        <rect x="40" y="30" width="340" height="230" rx="18" fill="#fff"/>
+        <text x="64" y="66" font-size="17" font-weight="700" fill="#151a26">12월 9일 수요일</text>
+        <text x="356" y="66" font-size="12" fill="#5d6577" text-anchor="end">출석부 확인</text>
+        <g stroke="#e3e7ef" stroke-width="1"><line x1="110" y1="82" x2="110" y2="236"/><line x1="160" y1="82" x2="160" y2="236"/><line x1="210" y1="82" x2="210" y2="236"/><line x1="260" y1="82" x2="260" y2="236"/><line x1="310" y1="82" x2="310" y2="236"/><line x1="360" y1="82" x2="360" y2="236"/></g>
+        <g font-size="11" fill="#5d6577" text-anchor="middle"><text x="110" y="250">14시</text><text x="160" y="250">16시</text><text x="210" y="250">18시</text><text x="260" y="250">20시</text><text x="310" y="250">22시</text></g>
+        <g font-size="12" fill="#151a26" font-weight="600"><text x="62" y="110">방과후</text><text x="62" y="152">면접</text><text x="62" y="194">야자</text><text x="62" y="225">출장</text></g>
+        <rect x="113" y="196" width="0" height="0"/>
+        <rect x="177" y="94" width="38" height="24" rx="6" fill="#0a6cff"/>
+        <rect x="198" y="136" width="25" height="24" rx="6" fill="#d97a00"/>
+        <rect x="223" y="178" width="75" height="24" rx="6" fill="#3949ab"/>
+        <rect x="112" y="211" width="42" height="18" rx="5" fill="#5f6b76" opacity=".85"/>
+        <rect x="196" y="86" width="21" height="80" rx="5" fill="#e5281c" fill-opacity=".14" stroke="#e5281c" stroke-width="2" stroke-dasharray="4 3"/>
+        <rect x="174" y="68" width="66" height="22" rx="11" fill="#e5281c"/>
+        <text x="207" y="83" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">겹침 17:30</text>
+        <circle cx="330" cy="190" r="13" fill="#0b7a48"/><path d="M324 190l4 4 8-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>
   </div>
+</header>
+<section class="band alertband">
   <div id="alert"></div>
   <div class="sample" id="sampleNote" hidden>지금 보이는 일정은 예시입니다.<button id="clearSample">예시 지우고 시작</button></div>
-</header>
+</section>
 
-<style>
-.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
-.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.calhead h2{margin:0;flex:1}
-.calhead button{min-width:44px;padding:0 12px}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.wd{font-size:13px;color:var(--mute);text-align:center;padding:4px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel)}
-.cell{min-height:96px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;cursor:pointer;background:var(--bg);text-align:left;border-radius:0;display:block;width:100%}
-.cell.out{opacity:.4}.cell.sel{box-shadow:inset 0 0 0 3px var(--ink)}
-.cell.bad{background:var(--redbg)}
-.dn{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
-.cell.today .dn span:first-child{background:var(--ink);color:var(--bg);border-radius:10px;padding:0 6px}
-.chip{display:block;font-size:12px;line-height:1.3;margin-top:3px;padding:1px 4px;border-left:4px solid;border-radius:3px;background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip.x{outline:2px solid var(--red)}
-.warn{color:var(--red);font-size:12px;font-weight:700}
-@media(max-width:600px){.cell{min-height:64px}.chip{font-size:0;height:6px;padding:0;margin-top:2px;border-left-width:0}.chip.x{outline-width:1px}}
-.day{background:var(--panel);border-radius:12px;padding:16px}
-.tl{position:relative;height:64px;margin:8px 0 22px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
-.tl .blk{position:absolute;top:6px;bottom:6px;border-radius:4px;opacity:.85}
-.tl .blk.x{outline:2px solid var(--red);outline-offset:1px}
-.tl .tk{position:absolute;bottom:-20px;font-size:12px;color:var(--mute);transform:translateX(-50%)}
-.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.row .t{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .k{font-size:13px;font-weight:700}
-.row .acts{display:flex;gap:6px}.row .acts button{min-height:40px;padding:0 10px;font-size:14px}
-.row.x .t{color:var(--red)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--mute)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-</style>
 <section class="band">
   <div class="main">
-    <div>
+    <div class="card">
       <div class="calhead">
         <button id="prev" aria-label="이전 달">‹</button>
         <h2 id="mon"></h2>
@@ -95,43 +183,11 @@ label{font-size:14px;color:var(--mute);display:block}
       <div class="grid" id="cal"></div>
       <div class="legend" id="legend"></div>
     </div>
-    <aside class="day" id="day"></aside>
+    <aside class="day card" id="day"></aside>
   </div>
 </section>
 
-<style>
-.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-bottom:20px}
-.tabs button{border:0;border-radius:8px 8px 0 0;background:var(--panel)}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:700}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
-.f .w2{grid-column:span 2}@media(max-width:600px){.f .w2{grid-column:auto}}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:15px}
-.chk input{width:20px;min-height:20px}
-.days{display:flex;flex-wrap:wrap;gap:4px 12px}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.presets button{min-height:36px;font-size:14px;padding:0 10px;background:var(--panel)}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
-pre.ex{background:var(--panel);padding:10px;border-radius:8px;font-size:13px;overflow-x:auto}
-.res{margin-top:16px}
-.res .r{display:grid;grid-template-columns:auto 7em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.res .r.no{color:var(--mute)}.res .r.no b{color:var(--red)}
-.res .r b{white-space:nowrap}
-table.att{border-collapse:collapse;font-size:14px;margin-top:14px}
-table.att th,table.att td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
-table.att th{background:var(--panel)}table.att td.nm{text-align:left}
-table.att th.x{color:var(--red);background:var(--redbg)}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;margin-top:14px;display:grid;gap:8px;justify-items:center}
-.drop span{font-size:14px;color:var(--mute)}.drop.on{border-color:var(--ink);background:var(--panel)}
-.np{display:grid;grid-template-columns:28px 9.5em 10.5em 7em 7em minmax(8em,1fr) minmax(9em,1.2fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);min-width:780px}
-.np.h{font-size:13px;color:var(--mute);border-top:0}
-.np input,.np select{min-height:38px;padding:4px 6px;font-size:15px}.np input[type=checkbox]{width:20px;min-height:20px}
-.np .st{font-size:13px}.np .st.x{color:var(--red);font-weight:700}.np .st.d{color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;max-width:92vw;z-index:9}
-.toast.bad{background:var(--red);color:#fff}
-.toast button{min-height:36px;background:transparent;color:inherit;border-color:currentColor}
-</style>
-<section class="band" style="padding-top:0">
+<section class="band"><div class="card">
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="add" aria-selected="true">일정 등록</button>
     <button role="tab" data-tab="paste">붙여넣기</button>
@@ -233,7 +289,7 @@ table.att th.x{color:var(--red);background:var(--redbg)}
     <textarea id="impBox" rows="3" placeholder="백업 내용을 여기에 붙여넣고 불러오기" style="margin-top:12px"></textarea>
     <div class="btns"><button id="impBtn">불러오기 (현재 일정 대체)</button><button id="wipe">모든 일정 삭제</button></div>
   </div>
-</section>
+</div></section>
 <footer class="band" style="font-size:14px;color:var(--mute);border-top:1px solid var(--line)">
   입력한 일정은 각자 쓰는 컴퓨터의 브라우저에만 저장되고 서버로 보내지 않습니다. 다른 컴퓨터에서 이어 쓰려면 설정·백업 탭에서 백업 파일을 옮기세요.<br>
   수당 지급 기준은 학교·교육청 지침을 따르세요. 이 도구는 시간 겹침 확인을 돕는 용도입니다. · 만든 사람: 제천여고 류주연
@@ -307,10 +363,13 @@ function renderCal(){
     const d=addD(start,i),k=ymd(d);if(i>=35&&d.getMonth()!==cur.getMonth())break;
     const l=S.entries.filter(x=>x.date===k).sort((a,b)=>a.s.localeCompare(b.s));
     const bad=l.some(x=>C.hit[x.id]);
-    h+='<button class="cell'+(d.getMonth()!==cur.getMonth()?' out':'')+(k===sel?' sel':'')+(k===TODAY?' today':'')+(bad?' bad':'')+'" data-d="'+k+'" aria-label="'+esc(lab(k))+' 일정 '+l.length+'건'+(bad?', 겹침 있음':'')+'"><div class="dn"><span>'+d.getDate()+'</span>'+(bad?'<span class="warn">겹침</span>':'')+'</div>'+l.map(x=>'<span class="chip'+(C.hit[x.id]?' x':'')+'" style="border-color:'+COLOR[x.type]+';background:'+(window.innerWidth<=600?COLOR[x.type]:'')+'">'+esc(x.s)+' '+esc(x.name||x.type)+'</span>').join('')+'</button>';
+    h+='<button class="cell'+(i%7===0?' sun':i%7===6?' sat':'')+(d.getMonth()!==cur.getMonth()?' out':'')+(k===sel?' sel':'')+(k===TODAY?' today':'')+(bad?' bad':'')+'" data-d="'+k+'" aria-label="'+esc(lab(k))+' 일정 '+l.length+'건'+(bad?', 겹침 있음':'')+'"><div class="dn"><span>'+d.getDate()+'</span>'+(bad?'<span class="warn">겹침</span>':'')+'</div>'+l.map(x=>'<span class="chip'+(C.hit[x.id]?' x':'')+'" style="--c:'+COLOR[x.type]+'">'+esc(x.s)+' '+esc(x.name||x.type)+'</span>').join('')+'</button>';
   }
   $('#cal').innerHTML=h;
-  $('#legend').innerHTML=TYPES.map(([t,c])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<span><i style="outline:2px solid var(--red)"></i>겹침</span>';
+  const mk=ymd(cur).slice(0,7),me=S.entries.filter(x=>x.date.startsWith(mk)),mx=C.pairs.filter(([a])=>a.date.startsWith(mk)).length,mm=me.filter(x=>ATT_TYPES.includes(x.type)).reduce((a,x)=>a+mins(x.e)-mins(x.s),0);
+  $('#stN').textContent=me.length+'건';$('#stX').textContent=mx+'건';$('#stXbox').classList.toggle('hot',mx>0);$('#stH').textContent=Math.floor(mm/60)+'시간'+(mm%60?' '+mm%60+'분':'');
+  $$('.stm').forEach(e=>e.textContent=(cur.getMonth()+1)+'월');
+  $('#legend').innerHTML=TYPES.map(([t,c])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<span><i style="background:var(--redbg);outline:2px solid var(--red)"></i>겹침</span>';
 }
 
 function renderDay(){
@@ -534,7 +593,6 @@ $('#impBtn').onclick=()=>{try{const o=JSON.parse($('#impBox').value);if(!Array.i
 $('#wipe').onclick=()=>{snap();S.entries=[];S.sample=false;save();render();toast('모두 삭제했습니다',false,true)};
 
 renderPresets();render();
-window.addEventListener('resize',()=>{clearTimeout(renderCal.t);renderCal.t=setTimeout(renderCal,200)});
 
 (()=>{let ok=true;try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e){ok=false}
 $('#saveState').textContent=ok?'이 컴퓨터 브라우저에 자동 저장됨 · 가끔 백업하세요':'이 브라우저는 저장이 막혀 있어요 — 백업 파일을 꼭 받아 두세요'})();
