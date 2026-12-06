@@ -12,9 +12,12 @@
    PICTURE: 코발트 표지 띠 위에 겹침을 짚어 주는 시간표 카드 일러스트, 아래 흰 카드 달력
    COLOUR/TYPE: 코발트 #2340c8, 종이 흰색, 경보 빨강 / IBM Plex Sans KR
    LAYOUT: 표지 띠(제목·이번 달 숫자·그림) → 경보 → 달력+하루 카드 → 도구 카드 */
-:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0d1016);--card:light-dark(#ffffff,#161a23);--panel:light-dark(#f4f6fb,#1d2230);--line:light-dark(#e3e7ef,#283041);--ink:light-dark(#151a26,#e8ecf4);--mute:light-dark(#5d6577,#9aa3b5);--brand:light-dark(#2340c8,#5b78ff);--hero:light-dark(#2340c8,#141f5c);--red:#e5281c;--redbg:light-dark(#fff0ee,#3a1614);--ok:light-dark(#0b7a48,#50d394);--sh:0 1px 2px rgb(20 30 60/.06),0 8px 24px rgb(20 30 60/.07)}
-:root[data-accent=purple]{--brand:light-dark(#6a3bd6,#a68bff);--hero:light-dark(#5b2fc7,#251650)}
-:root[data-accent=pink]{--brand:light-dark(#d12d6a,#ff79a8);--hero:light-dark(#d23a72,#4b1530)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0d1016);--card:light-dark(#ffffff,#161a23);--panel:light-dark(#f4f6fb,#1d2230);--line:light-dark(#e3e7ef,#283041);--ink:light-dark(#151a26,#e8ecf4);--mute:light-dark(#5d6577,#9aa3b5);--brand:light-dark(#7b5bd6,#b9a2ff);--hero:light-dark(#e3d7ff,#2a2245);--hink:light-dark(#241d3a,#f1eefc);--red:#e5281c;--redbg:light-dark(#fff0ee,#3a1614);--ok:light-dark(#0b7a48,#50d394);--sh:0 1px 2px rgb(20 30 60/.06),0 8px 24px rgb(20 30 60/.07)}
+:root[data-accent=blue]{--brand:light-dark(#3f6fd8,#8fb0ff);--hero:light-dark(#d3e3ff,#1e2a4a)}
+:root[data-accent=pink]{--brand:light-dark(#d4507f,#ff9cc0);--hero:light-dark(#ffd9e7,#3d2030)}
+:root[data-accent=mint]{--brand:light-dark(#1f8a6f,#6fd8b8);--hero:light-dark(#ccf1e3,#1b3532)}
+:root[data-accent=peach]{--brand:light-dark(#c4612a,#ffb38a);--hero:light-dark(#ffe2cf,#3d2a20)}
+:root{--bg:light-dark(color-mix(in srgb,var(--hero) 28%,#fafbfe),#0d1016)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
@@ -24,7 +27,7 @@ h2{font-size:20px;margin:0 0 14px;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
 button:hover{border-color:var(--brand)}button:active{transform:translateY(1px)}
-button.pri{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 30%,transparent)}
+button.pri{background:var(--brand);color:light-dark(#fff,#16131f);border-color:var(--brand);font-weight:700;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 30%,transparent)}
 button.pri:hover{filter:brightness(1.08)}button:disabled{opacity:.45;cursor:default;box-shadow:none}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
 input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
@@ -33,21 +36,21 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
 .card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:clamp(16px,2.2vw,24px)}
 
 /* 표지 */
-.hero{background:var(--hero);color:#fff;position:relative;overflow:hidden}
+.hero{background:var(--hero);color:var(--hink);position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:56px;background:var(--bg);border-radius:28px 28px 0 0}
 .hero-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center;max-width:1280px;margin:0 auto;padding:clamp(28px,4vw,48px) max(4vw,16px) 72px}
-.hero .tag{display:inline-block;background:rgb(255 255 255/.14);border:1px solid rgb(255 255 255/.25);border-radius:999px;padding:3px 12px;font-size:14px;margin-bottom:14px}
-.hero .sub{margin:12px 0 22px;color:rgb(255 255 255/.82);max-width:34em}
+.hero .tag{display:inline-block;background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));border:1px solid light-dark(rgb(255 255 255/.9),rgb(255 255 255/.15));border-radius:999px;padding:3px 12px;font-size:14px;margin-bottom:14px}
+.hero .sub{margin:12px 0 22px;color:color-mix(in srgb,var(--hink) 78%,transparent);max-width:34em}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:600px}
-.stats div{background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18);border-radius:14px;padding:12px 14px}
+.stats div{background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.06));border:1px solid light-dark(rgb(255 255 255/.9),rgb(255 255 255/.12));border-radius:14px;padding:12px 14px}
 .stats b{display:block;font-size:clamp(19px,2.3vw,28px);line-height:1.15;font-variant-numeric:tabular-nums;word-break:keep-all}
-.stats span{font-size:13px;color:rgb(255 255 255/.75)}
-.stats .hot{background:#fff;color:var(--red);border-color:#fff}.stats .hot span{color:#9a3a33}
-.save{display:block;margin-top:14px;font-size:13px;color:rgb(255 255 255/.7)}
-.acc{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:rgb(255 255 255/.75)}
-.acc button{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;border:2px solid rgb(255 255 255/.6);box-shadow:none}
-.acc button[aria-pressed=true]{border:3px solid #fff;box-shadow:0 0 0 2px rgb(0 0 0/.15)}
-.art{width:100%;height:auto;max-height:320px;filter:drop-shadow(0 18px 30px rgb(0 0 30/.3))}
+.stats span{font-size:13px;color:color-mix(in srgb,var(--hink) 70%,transparent)}
+.stats .hot{background:light-dark(#fff,#3a1614);color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.stats .hot span{color:light-dark(#9a3a33,#ffb3ab)}
+.save{display:block;margin-top:14px;font-size:13px;color:color-mix(in srgb,var(--hink) 65%,transparent)}
+.acc{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:color-mix(in srgb,var(--hink) 70%,transparent)}
+.acc button{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.acc button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--brand)}
+.art{width:100%;height:auto;max-height:320px;filter:drop-shadow(0 16px 26px color-mix(in srgb,var(--brand) 25%,transparent))}
 @media(max-width:760px){.hero-in{grid-template-columns:minmax(0,1fr)}.art{max-height:200px}}
 @media(max-width:600px){.stats{gap:6px}.stats div{padding:10px}.stats b{font-size:18px}.stats span{font-size:12px}.art{max-height:170px}.hero-in{gap:12px}}
 
@@ -148,7 +151,7 @@ footer.band{font-size:14px;color:var(--mute);padding-bottom:40px}
         <div><b id="stH">0시간</b><span><span class="stm">이번 달</span> 지도 시간</span></div>
       </div>
       <span class="save" id="saveState">저장 위치 확인 중…</span>
-      <div class="acc" id="acc">색상<button data-a="blue" style="background:#2340c8" aria-label="파란색"></button><button data-a="purple" style="background:#6a3bd6" aria-label="보라색"></button><button data-a="pink" style="background:#d12d6a" aria-label="분홍색"></button></div>
+      <div class="acc" id="acc">색상<button data-a="purple" style="background:#e3d7ff" aria-label="라벤더"></button><button data-a="pink" style="background:#ffd9e7" aria-label="분홍"></button><button data-a="blue" style="background:#d3e3ff" aria-label="하늘"></button><button data-a="mint" style="background:#ccf1e3" aria-label="민트"></button><button data-a="peach" style="background:#ffe2cf" aria-label="살구"></button></div>
     </div>
     <svg class="art" viewBox="0 0 420 290" role="img" aria-label="방과후와 면접 지도 시간이 겹친 부분을 빨갛게 짚어 주는 시간표 그림">
       <g transform="rotate(4 210 150)" opacity=".5"><rect x="52" y="34" width="330" height="222" rx="18" fill="#fff"/></g>
@@ -160,14 +163,14 @@ footer.band{font-size:14px;color:var(--mute);padding-bottom:40px}
         <g font-size="11" fill="#5d6577" text-anchor="middle"><text x="110" y="250">14시</text><text x="160" y="250">16시</text><text x="210" y="250">18시</text><text x="260" y="250">20시</text><text x="310" y="250">22시</text></g>
         <g font-size="12" fill="#151a26" font-weight="600"><text x="62" y="110">방과후</text><text x="62" y="152">면접</text><text x="62" y="194">야자</text><text x="62" y="225">출장</text></g>
         <rect x="113" y="196" width="0" height="0"/>
-        <rect x="177" y="94" width="38" height="24" rx="6" fill="#0a6cff"/>
-        <rect x="198" y="136" width="25" height="24" rx="6" fill="#d97a00"/>
-        <rect x="223" y="178" width="75" height="24" rx="6" fill="#3949ab"/>
-        <rect x="112" y="211" width="42" height="18" rx="5" fill="#5f6b76" opacity=".85"/>
+        <rect x="177" y="94" width="38" height="24" rx="6" fill="#6aa8ff"/>
+        <rect x="198" y="136" width="25" height="24" rx="6" fill="#f4ad5e"/>
+        <rect x="223" y="178" width="75" height="24" rx="6" fill="#7b8cde"/>
+        <rect x="112" y="211" width="42" height="18" rx="5" fill="#a3adb8"/>
         <rect x="196" y="86" width="21" height="80" rx="5" fill="#e5281c" fill-opacity=".14" stroke="#e5281c" stroke-width="2" stroke-dasharray="4 3"/>
         <rect x="174" y="68" width="66" height="22" rx="11" fill="#e5281c"/>
         <text x="207" y="83" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">겹침 17:30</text>
-        <circle cx="330" cy="190" r="13" fill="#0b7a48"/><path d="M324 190l4 4 8-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="330" cy="190" r="13" fill="#5cc49a"/><path d="M324 190l4 4 8-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
     </svg>
   </div>
@@ -304,7 +307,7 @@ footer.band{font-size:14px;color:var(--mute);padding-bottom:40px}
 
 <script>
 {
-const TYPES=[['야자 감독','#3949ab'],['방과후','#0a6cff'],['맞춤형 방과후','#0094a8'],['수능 이후 프로그램','#7c4dff'],['면접 지도','#d97a00'],['출장','#5f6b76'],['초과근무','#c2185b'],['기타','#9a6b2f']];
+const TYPES=[['야자 감독','#7b8cde'],['방과후','#6aa8ff'],['맞춤형 방과후','#4fc3c6'],['수능 이후 프로그램','#b39cff'],['면접 지도','#f4ad5e'],['출장','#a3adb8'],['초과근무','#f28fb9'],['기타','#c9a77a']];
 const COLOR=Object.fromEntries(TYPES);
 const ATT_TYPES=['방과후','맞춤형 방과후','수능 이후 프로그램','면접 지도','기타'];
 const KEY='teacher-overlap-v1';
@@ -599,7 +602,7 @@ $('#impBtn').onclick=()=>{try{const o=JSON.parse($('#impBox').value);if(!Array.i
 $('#wipe').onclick=()=>{snap();S.entries=[];S.sample=false;save();render();toast('모두 삭제했습니다',false,true)};
 
 function setAcc(a){document.documentElement.dataset.accent=a;$$('#acc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));try{localStorage.setItem(KEY+'-accent',a)}catch(e){}}
-let acc0='purple';try{acc0=localStorage.getItem(KEY+'-accent')||'purple'}catch(e){}
+let acc0='purple';try{acc0=localStorage.getItem(KEY+'-accent')||'purple';if(!['purple','pink','blue','mint','peach'].includes(acc0))acc0='purple'}catch(e){}
 setAcc(acc0);$('#acc').onclick=e=>{const b=e.target.closest('[data-a]');if(b)setAcc(b.dataset.a)};
 renderPresets();render();
 
