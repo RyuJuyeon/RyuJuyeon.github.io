@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수당 시간 중복 체크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 업무 도구, 학교 교무수첩처럼 정확하게
+   IDEA: 노선도처럼 활동 종류마다 고유 색 선, 겹치면 빨간 경보
+   PICTURE: 월간 달력 + 하루 시간 막대(겹침이 바로 보임)
+   COLOUR/TYPE: 흰 바탕, 먹색 글씨, 종류별 색, 경보 빨강 / IBM Plex Sans KR
+   LAYOUT: 상단 경보줄, 달력·하루 패널, 아래 등록·빈시간·출석부 탭 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--panel:light-dark(#f3f5f7,#181c22);--line:light-dark(#dde2e7,#2a3039);--ink:light-dark(#14171a,#e9edf1);--mute:light-dark(#5b6670,#9aa5b0);--red:#e8251a;--redbg:light-dark(#fdeceb,#3a1513);--ok:light-dark(#0a7a45,#4fd18d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 4px;text-wrap:balance}h2{font-size:21px;margin:0 0 12px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0a6cff;outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+label{font-size:14px;color:var(--mute);display:block}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.sub{color:var(--mute);margin:0}
+.save{font-size:14px;color:var(--mute)}
+.alert{margin-top:16px;border-radius:10px;padding:12px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-weight:500}
+.alert.bad{background:var(--redbg);color:var(--red);border:1px solid var(--red)}
+.alert.good{background:var(--panel);color:var(--ok)}
+.alert ul{margin:6px 0 0;padding-left:20px;font-weight:400;color:var(--ink);font-size:15px}
+.sample{font-size:13px;color:var(--mute);margin-top:8px}
+.sample button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
+</style>
+<header class="band" style="padding-bottom:0">
+  <div class="top">
+    <div>
+      <h1>수당 시간 중복 체크</h1>
+      <p class="sub">야자 감독·방과후·면접 지도·출장 시간이 겹치지 않게 출석부 회차를 잡습니다.</p>
+    </div>
+    <span class="save" id="saveState">이 브라우저에 저장 중…</span>
+  </div>
+  <div id="alert"></div>
+  <div class="sample" id="sampleNote" hidden>지금 보이는 일정은 예시입니다.<button id="clearSample">예시 지우고 시작</button></div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calhead h2{margin:0;flex:1}
+.calhead button{min-width:44px;padding:0 12px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.wd{font-size:13px;color:var(--mute);text-align:center;padding:4px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel)}
+.cell{min-height:96px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;cursor:pointer;background:var(--bg);text-align:left;border-radius:0;display:block;width:100%}
+.cell.out{opacity:.4}.cell.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.cell.bad{background:var(--redbg)}
+.dn{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+.cell.today .dn span:first-child{background:var(--ink);color:var(--bg);border-radius:10px;padding:0 6px}
+.chip{display:block;font-size:12px;line-height:1.3;margin-top:3px;padding:1px 4px;border-left:4px solid;border-radius:3px;background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.x{outline:2px solid var(--red)}
+.warn{color:var(--red);font-size:12px;font-weight:700}
+@media(max-width:600px){.cell{min-height:64px}.chip{font-size:0;height:6px;padding:0;margin-top:2px;border-left-width:0}.chip.x{outline-width:1px}}
+.day{background:var(--panel);border-radius:12px;padding:16px}
+.tl{position:relative;height:64px;margin:8px 0 22px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.tl .blk{position:absolute;top:6px;bottom:6px;border-radius:4px;opacity:.85}
+.tl .blk.x{outline:2px solid var(--red);outline-offset:1px}
+.tl .tk{position:absolute;bottom:-20px;font-size:12px;color:var(--mute);transform:translateX(-50%)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row .t{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .k{font-size:13px;font-weight:700}
+.row .acts{display:flex;gap:6px}.row .acts button{min-height:40px;padding:0 10px;font-size:14px}
+.row.x .t{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+</style>
+<section class="band">
+  <div class="main">
+    <div>
+      <div class="calhead">
+        <button id="prev" aria-label="이전 달">‹</button>
+        <h2 id="mon"></h2>
+        <button id="todayBtn">오늘</button>
+        <button id="next" aria-label="다음 달">›</button>
+      </div>
+      <div class="grid" id="cal"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="day" id="day"></aside>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-bottom:20px}
+.tabs button{border:0;border-radius:8px 8px 0 0;background:var(--panel)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.f .w2{grid-column:span 2}@media(max-width:600px){.f .w2{grid-column:auto}}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:15px}
+.chk input{width:20px;min-height:20px}
+.days{display:flex;flex-wrap:wrap;gap:4px 12px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.presets button{min-height:36px;font-size:14px;padding:0 10px;background:var(--panel)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+pre.ex{background:var(--panel);padding:10px;border-radius:8px;font-size:13px;overflow-x:auto}
+.res{margin-top:16px}
+.res .r{display:grid;grid-template-columns:auto 7em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.res .r.no{color:var(--mute)}.res .r.no b{color:var(--red)}
+.res .r b{white-space:nowrap}
+table.att{border-collapse:collapse;font-size:14px;margin-top:14px}
+table.att th,table.att td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+table.att th{background:var(--panel)}table.att td.nm{text-align:left}
+table.att th.x{color:var(--red);background:var(--redbg)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;margin-top:14px;display:grid;gap:8px;justify-items:center}
+.drop span{font-size:14px;color:var(--mute)}.drop.on{border-color:var(--ink);background:var(--panel)}
+.np{display:grid;grid-template-columns:28px 9.5em 10.5em 7em 7em minmax(8em,1fr) minmax(9em,1.2fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);min-width:780px}
+.np.h{font-size:13px;color:var(--mute);border-top:0}
+.np input,.np select{min-height:38px;padding:4px 6px;font-size:15px}.np input[type=checkbox]{width:20px;min-height:20px}
+.np .st{font-size:13px}.np .st.x{color:var(--red);font-weight:700}.np .st.d{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;max-width:92vw;z-index:9}
+.toast.bad{background:var(--red);color:#fff}
+.toast button{min-height:36px;background:transparent;color:inherit;border-color:currentColor}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="add" aria-selected="true">일정 등록</button>
+    <button role="tab" data-tab="paste">붙여넣기</button>
+    <button role="tab" data-tab="neis">나이스 가져오기</button>
+    <button role="tab" data-tab="find">빈 시간 찾기</button>
+    <button role="tab" data-tab="att">출석부 만들기</button>
+    <button role="tab" data-tab="set">설정·백업</button>
+  </div>
+
+  <div data-pane="add">
+    <h2 id="formTitle">일정 등록</h2>
+    <form id="form" class="f">
+      <div><label for="fDate">날짜</label><input type="date" id="fDate" required></div>
+      <div><label for="fS">시작</label><input type="time" id="fS" required></div>
+      <div><label for="fE">끝</label><input type="time" id="fE" required></div>
+      <div><label for="fType">종류</label><select id="fType"></select></div>
+      <div><label for="fName">프로그램·행사명</label><input id="fName" placeholder="예: 기하 심화반"></div>
+      <div><label for="fMemo">메모</label><input id="fMemo" placeholder="장소, 학생 수 등"></div>
+      <label class="chk"><input type="checkbox" id="fAll"> 종일 (출장 등)</label>
+      <label class="chk"><input type="checkbox" id="fRep"> 매주 반복</label>
+      <div id="repBox" hidden class="w2"><label>반복 요일 · 종료일</label><div class="days" id="fDays"></div><input type="date" id="fUntil" style="margin-top:6px"></div>
+    </form>
+    <div class="presets" id="presets"></div>
+    <div class="btns"><button class="pri" id="addBtn">등록하기</button><button id="cancelEdit" hidden>수정 취소</button></div>
+    <p class="hint">시간이 1분이라도 겹치면 빨간색으로 표시됩니다. 앞 일정이 끝나는 시각에 바로 시작하는 건 겹침이 아닙니다.</p>
+  </div>
+
+  <div data-pane="paste" hidden>
+    <h2>감독표·출장 목록 붙여넣기</h2>
+    <p class="hint">엑셀이나 한글 표에서 복사해 붙여넣으세요. 한 줄에 일정 하나, 날짜와 시작·끝 시간이 있으면 됩니다. 종류는 '야자', '맞춤', '방과후', '수능', '면접', '출장' 같은 말이 있으면 알아서 찾습니다.</p>
+    <pre class="ex">12/8	18:30	21:30	야자 감독
+2026-12-10	13:00~17:00	출장	교육청 연수
+12.14	16:40	18:10	방과후	기하 심화반</pre>
+    <textarea id="pasteBox" rows="7" placeholder="여기에 붙여넣기"></textarea>
+    <div class="btns"><button id="parseBtn">미리보기</button><button class="pri" id="importBtn" disabled>모두 등록</button></div>
+    <div id="pastePrev" class="res"></div>
+  </div>
+
+  <div data-pane="neis" hidden>
+    <h2>나이스 출장·초과근무 가져오기</h2>
+    <p class="hint">나이스 복무 메뉴(출장 내역, 초과근무 내역)에서 엑셀로 내려받은 파일을 올리세요. 파일은 이 컴퓨터 안에서만 읽고 어디에도 전송하지 않습니다. 읽은 내용은 바로 등록되지 않고, 아래에서 확인·수정한 뒤 등록합니다.</p>
+    <div class="f" style="margin-top:12px">
+      <div><label for="nKind">이 자료의 내용</label><select id="nKind"><option value="auto">자동 판단</option><option value="출장">출장 내역</option><option value="초과근무">초과근무 내역</option></select></div>
+    </div>
+    <div class="drop" id="drop">
+      <b>파일을 여기로 끌어다 놓으세요</b>
+      <span>엑셀(.xlsx·.xls) 또는 CSV · 여러 파일을 한 번에 올려도 됩니다</span>
+      <button class="pri" id="nPick">파일 고르기</button>
+      <input type="file" id="nFile" accept=".xlsx,.xls,.csv" multiple hidden>
+    </div>
+    <p id="nStatus" class="hint" aria-live="polite"></p>
+    <div class="scroll"><div id="nPrev"></div></div>
+    <div class="btns" id="nBtns" hidden><button class="pri" id="nImport">선택한 일정 등록</button><button id="nClear">비우기</button></div>
+  </div>
+
+  <div data-pane="find" hidden>
+    <h2>빈 시간 찾기</h2>
+    <p class="hint">방과후·수능 이후 프로그램을 언제 열 수 있는지, 기존 일정과 겹치지 않는 날만 골라 줍니다.</p>
+    <div class="f" style="margin-top:12px">
+      <div><label for="dFrom">시작일</label><input type="date" id="dFrom"></div>
+      <div><label for="dTo">종료일</label><input type="date" id="dTo"></div>
+      <div><label for="dS">시작</label><input type="time" id="dS" value="16:40"></div>
+      <div><label for="dE">끝</label><input type="time" id="dE" value="18:10"></div>
+      <div class="w2"><label>요일</label><div class="days" id="dDays"></div></div>
+    </div>
+    <div class="btns"><button class="pri" id="findBtn">빈 날짜 찾기</button></div>
+    <div id="findRes" class="res"></div>
+    <div id="findAdd" hidden>
+      <div class="f" style="margin-top:12px">
+        <div><label for="dType">종류</label><select id="dType"></select></div>
+        <div><label for="dName">프로그램명</label><input id="dName" placeholder="예: 수학 클리닉"></div>
+      </div>
+      <div class="btns"><button class="pri" id="findAddBtn">선택한 날짜로 등록</button></div>
+    </div>
+  </div>
+
+  <div data-pane="att" hidden>
+    <h2>출석부 만들기</h2>
+    <div class="f">
+      <div class="w2"><label for="aProg">프로그램</label><select id="aProg"></select></div>
+      <div><label for="aFrom">기간 시작</label><input type="date" id="aFrom"></div>
+      <div><label for="aTo">기간 끝</label><input type="date" id="aTo"></div>
+    </div>
+    <label for="aStu" style="margin-top:12px">학생 명단 (한 줄에 한 명, 엑셀에서 그대로 붙여넣어도 됩니다)</label>
+    <textarea id="aStu" rows="5" placeholder="20101 김하늘&#10;20102 이서연"></textarea>
+    <div id="attWarn"></div>
+    <div class="scroll"><div id="attTable"></div></div>
+    <div class="btns"><button class="pri" id="csvBtn">엑셀용 CSV 저장</button><button id="copyBtn">표 복사 (엑셀·한글에 붙여넣기)</button></div>
+  </div>
+
+  <div data-pane="set" hidden>
+    <h2>시간 버튼 설정</h2>
+    <p class="hint">한 줄에 "이름, 시작, 끝". 우리 학교 시정표에 맞게 고쳐 주세요.</p>
+    <textarea id="presetBox" rows="6"></textarea>
+    <div class="btns"><button id="presetSave">저장</button></div>
+    <h2 style="margin-top:28px">백업</h2>
+    <p class="hint">모든 일정을 파일로 저장하거나, 다른 컴퓨터에서 불러올 수 있어요.</p>
+    <div class="btns"><button id="expCsv">전체 일정 CSV 저장</button><button id="expJson">백업 파일 저장</button><button id="copyJson">백업 내용 복사</button></div>
+    <textarea id="impBox" rows="3" placeholder="백업 내용을 여기에 붙여넣고 불러오기" style="margin-top:12px"></textarea>
+    <div class="btns"><button id="impBtn">불러오기 (현재 일정 대체)</button><button id="wipe">모든 일정 삭제</button></div>
+  </div>
+</section>
+<footer class="band" style="font-size:14px;color:var(--mute);border-top:1px solid var(--line)">
+  입력한 일정은 각자 쓰는 컴퓨터의 브라우저에만 저장되고 서버로 보내지 않습니다. 다른 컴퓨터에서 이어 쓰려면 설정·백업 탭에서 백업 파일을 옮기세요.<br>
+  수당 지급 기준은 학교·교육청 지침을 따르세요. 이 도구는 시간 겹침 확인을 돕는 용도입니다. · 만든 사람: 제천여고 류주연
+</footer>
+<div id="toast"></div>
+
+<script>
+{
+const TYPES=[['야자 감독','#3949ab'],['방과후','#0a6cff'],['맞춤형 방과후','#0094a8'],['수능 이후 프로그램','#7c4dff'],['면접 지도','#d97a00'],['출장','#5f6b76'],['초과근무','#c2185b'],['기타','#9a6b2f']];
+const COLOR=Object.fromEntries(TYPES);
+const ATT_TYPES=['방과후','맞춤형 방과후','수능 이후 프로그램','면접 지도','기타'];
+const KEY='teacher-overlap-v1';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const WK='일월화수목금토';
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const lab=s=>{const d=pd(s);return (d.getMonth()+1)+'/'+d.getDate()+'('+WK[d.getDay()]+')'};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const TODAY=ymd(new Date());
+
+function sample(){
+  const t=new Date();const mon=addD(t,-((t.getDay()+6)%7));const D=n=>ymd(addD(mon,n));const E=(n,s,e,type,name,memo='')=>({id:uid(),date:D(n),s,e,type,name,memo});
+  const a=[];
+  [0,2,7,9,14,16].forEach(n=>a.push(E(n,'16:40','18:10','방과후','기하 심화반')));
+  [1,3,8,10,15].forEach(n=>a.push(E(n,'18:30','21:30','야자 감독','')));
+  [4,11,18].forEach(n=>a.push(E(n,'16:40','17:30','맞춤형 방과후','수학 클리닉')));
+  a.push(E(2,'17:30','18:30','면접 지도','대학 면접 모의','3학년 2명'));
+  a.push(E(10,'13:00','17:00','출장','교육청 연수'));
+  [1,8].forEach(n=>a.push(E(n,'13:30','15:10','수능 이후 프로그램','진로 특강')));
+  return a;
+}
+const DEF_PRESETS=[['방과후 1타임','16:40','17:30'],['방과후 2타임','17:40','18:30'],['방과후 연강','16:40','18:10'],['야자 1부','18:30','20:00'],['야자 2부','20:10','21:30'],['오후 5~6교시','13:30','15:10']];
+let S={entries:sample(),presets:DEF_PRESETS,students:'',sample:true};
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+
+let db=null,docRef=null,saveT=null,undoSnap=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(docRef){clearTimeout(saveT);saveT=setTimeout(()=>{docRef.set({json:JSON.stringify(S),at:Date.now()}).then(()=>{$('#saveState').textContent='Claude 계정에 저장됨'}).catch(()=>{$('#saveState').textContent='이 브라우저에만 저장됨 (백업 권장)'})},500)}
+}
+
+function conflicts(){
+  const by={},hit={},pairs=[];
+  S.entries.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
+  for(const d in by){const l=by[d];for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];if(mins(a.s)<mins(b.e)&&mins(b.s)<mins(a.e)){(hit[a.id]=hit[a.id]||[]).push(b);(hit[b.id]=hit[b.id]||[]).push(a);pairs.push([a,b])}}}
+  pairs.sort((p,q)=>p[0].date.localeCompare(q[0].date));
+  return {hit,pairs};
+}
+const nm=x=>x.type+(x.name?' · '+x.name:'');
+const clash=(date,s,e,skip)=>S.entries.filter(x=>x.date===date&&x.id!==skip&&mins(x.s)<mins(e)&&mins(s)<mins(x.e));
+
+let cur=new Date();cur.setDate(1);let sel=TODAY,editId=null,C={hit:{},pairs:[]};
+
+function render(){
+  C=conflicts();
+  const A=$('#alert');
+  if(C.pairs.length){A.innerHTML='<div class="alert bad"><div>겹치는 시간이 '+C.pairs.length+'건 있어요. 수당 청구 전에 조정하세요.<ul>'+C.pairs.slice(0,6).map(([a,b])=>'<li>'+esc(lab(a.date))+' — '+esc(nm(a))+' '+esc(a.s)+'–'+esc(a.e)+' ↔ '+esc(nm(b))+' '+esc(b.s)+'–'+esc(b.e)+'</li>').join('')+(C.pairs.length>6?'<li>외 '+(C.pairs.length-6)+'건</li>':'')+'</ul></div></div>'}
+  else A.innerHTML='<div class="alert good">겹치는 시간이 없습니다. 등록된 일정 '+S.entries.length+'건</div>';
+  $('#sampleNote').hidden=!S.sample;
+  renderCal();renderDay();renderAttOpts();renderAtt();
+}
+
+function renderCal(){
+  $('#mon').textContent=cur.getFullYear()+'년 '+(cur.getMonth()+1)+'월';
+  const start=addD(cur,-cur.getDay());let h=[...WK].map(w=>'<div class="wd">'+w+'</div>').join('');
+  for(let i=0;i<42;i++){
+    const d=addD(start,i),k=ymd(d);if(i>=35&&d.getMonth()!==cur.getMonth())break;
+    const l=S.entries.filter(x=>x.date===k).sort((a,b)=>a.s.localeCompare(b.s));
+    const bad=l.some(x=>C.hit[x.id]);
+    h+='<button class="cell'+(d.getMonth()!==cur.getMonth()?' out':'')+(k===sel?' sel':'')+(k===TODAY?' today':'')+(bad?' bad':'')+'" data-d="'+k+'" aria-label="'+esc(lab(k))+' 일정 '+l.length+'건'+(bad?', 겹침 있음':'')+'"><div class="dn"><span>'+d.getDate()+'</span>'+(bad?'<span class="warn">겹침</span>':'')+'</div>'+l.map(x=>'<span class="chip'+(C.hit[x.id]?' x':'')+'" style="border-color:'+COLOR[x.type]+';background:'+(window.innerWidth<=600?COLOR[x.type]:'')+'">'+esc(x.s)+' '+esc(x.name||x.type)+'</span>').join('')+'</button>';
+  }
+  $('#cal').innerHTML=h;
+  $('#legend').innerHTML=TYPES.map(([t,c])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<span><i style="outline:2px solid var(--red)"></i>겹침</span>';
+}
+
+function renderDay(){
+  const l=S.entries.filter(x=>x.date===sel).sort((a,b)=>a.s.localeCompare(b.s));
+  const T0=7*60,T1=23*60,pc=m=>Math.max(0,Math.min(100,(m-T0)/(T1-T0)*100));
+  let tl='<div class="tl">'+l.map(x=>'<div class="blk'+(C.hit[x.id]?' x':'')+'" title="'+esc(nm(x))+'" style="left:'+pc(mins(x.s))+'%;width:'+Math.max(.8,pc(mins(x.e))-pc(mins(x.s)))+'%;background:'+COLOR[x.type]+'"></div>').join('')+[8,10,12,14,16,18,20,22].map(h=>'<span class="tk" style="left:'+pc(h*60)+'%">'+h+'</span>').join('')+'</div>';
+  $('#day').innerHTML='<h2>'+esc(lab(sel))+'</h2>'+tl+(l.length?l.map(x=>{const c=C.hit[x.id];return '<div class="row'+(c?' x':'')+'"><span class="t">'+esc(x.s)+'–'+esc(x.e)+'</span><div><div class="k" style="color:'+COLOR[x.type]+'">'+esc(x.type)+'</div>'+esc(x.name)+(x.memo?' <span style="color:var(--mute);font-size:14px">'+esc(x.memo)+'</span>':'')+(c?'<div class="warn">겹침: '+c.map(y=>esc(nm(y))+' '+esc(y.s)+'–'+esc(y.e)).join(', ')+'</div>':'')+'</div><div class="acts"><button data-ed="'+x.id+'">수정</button><button data-del="'+x.id+'">삭제</button></div></div>'}).join(''):'<p class="hint">이 날은 일정이 없습니다. 아래에서 등록하세요.</p>');
+}
+
+function toast(msg,bad,undo){
+  const t=$('#toast');t.innerHTML='<div class="toast'+(bad?' bad':'')+'"><span>'+esc(msg)+'</span>'+(undo?'<button id="undoBtn">되돌리기</button>':'')+'</div>';
+  clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',undo?7000:4000);
+  if(undo)$('#undoBtn').onclick=()=>{S=JSON.parse(undoSnap);save();render();t.innerHTML=''};
+}
+function snap(){undoSnap=JSON.stringify(S)}
+function dropSample(){if(S.sample){S.entries=[];S.sample=false}}
+
+/* 등록 폼 */
+const typeOpts=TYPES.map(([t])=>'<option>'+t+'</option>').join('');
+$('#fType').innerHTML=typeOpts;$('#dType').innerHTML=TYPES.filter(([t])=>ATT_TYPES.includes(t)).map(([t])=>'<option>'+t+'</option>').join('');
+const dayBoxes=(id,on)=>{$(id).innerHTML=[1,2,3,4,5,6,0].map(i=>'<label class="chk"><input type="checkbox" value="'+i+'"'+(on.includes(i)?' checked':'')+'>'+WK[i]+'</label>').join('')};
+dayBoxes('#fDays',[]);dayBoxes('#dDays',[1,2,3,4,5]);
+const checked=id=>$$(id+' input:checked').map(i=>+i.value);
+function renderPresets(){$('#presets').innerHTML=S.presets.map((p,i)=>'<button type="button" data-p="'+i+'">'+esc(p[0])+' '+esc(p[1])+'–'+esc(p[2])+'</button>').join('');$('#presetBox').value=S.presets.map(p=>p.join(', ')).join('\n')}
+$('#fDate').value=TODAY;$('#fS').value='16:40';$('#fE').value='17:30';
+$('#fRep').onchange=e=>{$('#repBox').hidden=!e.target.checked;if(e.target.checked){const d=pd($('#fDate').value||TODAY);$$('#fDays input').forEach(i=>i.checked=+i.value===d.getDay());if(!$('#fUntil').value)$('#fUntil').value=ymd(addD(d,28))}};
+$('#fAll').onchange=e=>{if(e.target.checked){$('#fS').value='08:00';$('#fE').value='23:00'}};
+$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=S.presets[b.dataset.p];$('#fS').value=p[1];$('#fE').value=p[2];if(/야자/.test(p[0]))$('#fType').value='야자 감독'};
+function resetForm(){editId=null;$('#formTitle').textContent='일정 등록';$('#addBtn').textContent='등록하기';$('#cancelEdit').hidden=true;$('#fName').value='';$('#fMemo').value='';$('#fRep').checked=false;$('#repBox').hidden=true;$('#fAll').checked=false}
+$('#cancelEdit').onclick=resetForm;
+$('#addBtn').onclick=()=>{
+  const date=$('#fDate').value,s=$('#fS').value,e=$('#fE').value;
+  if(!date||!s||!e)return toast('날짜와 시간을 입력하세요',true);
+  if(mins(e)<=mins(s))return toast('끝 시간이 시작보다 늦어야 해요',true);
+  const base={s,e,type:$('#fType').value,name:$('#fName').value.trim(),memo:$('#fMemo').value.trim()};
+  snap();dropSample();
+  if(editId){const x=S.entries.find(y=>y.id===editId);if(x)Object.assign(x,base,{date});const c=clash(date,s,e,editId);save();resetForm();sel=date;render();return toast(c.length?'수정됨 — '+c.length+'건과 겹칩니다':'수정했습니다',c.length>0,true)}
+  let dates=[date];
+  if($('#fRep').checked){const ds=checked('#fDays'),u=$('#fUntil').value;if(!u||!ds.length)return toast('반복 요일과 종료일을 정하세요',true);dates=[];for(let d=pd(date);ymd(d)<=u;d=addD(d,1))if(ds.includes(d.getDay()))dates.push(ymd(d))}
+  let bad=0;dates.forEach(d=>{if(clash(d,s,e).length)bad++;S.entries.push(Object.assign({id:uid(),date:d},base))});
+  save();sel=date;cur=pd(date);cur.setDate(1);resetForm();render();
+  toast(dates.length+'건 등록'+(bad?' — 그중 '+bad+'건이 기존 일정과 겹칩니다':''),bad>0,true);
+};
+$('#day').onclick=e=>{
+  const d=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]');
+  if(d){snap();S.entries=S.entries.filter(x=>x.id!==d.dataset.del);save();render();toast('삭제했습니다',false,true)}
+  if(ed){const x=S.entries.find(y=>y.id===ed.dataset.ed);if(!x)return;editId=x.id;showTab('add');$('#fDate').value=x.date;$('#fS').value=x.s;$('#fE').value=x.e;$('#fType').value=x.type;$('#fName').value=x.name;$('#fMemo').value=x.memo||'';$('#formTitle').textContent='일정 수정';$('#addBtn').textContent='수정 저장';$('#cancelEdit').hidden=false;$('#form').scrollIntoView({behavior:'smooth',block:'center'})}
+};
+$('#cal').onclick=e=>{const c=e.target.closest('[data-d]');if(!c)return;sel=c.dataset.d;$('#fDate').value=sel;renderCal();renderDay()};
+$('#prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);renderCal()};
+$('#next').onclick=()=>{cur.setMonth(cur.getMonth()+1);renderCal()};
+$('#todayBtn').onclick=()=>{cur=new Date();cur.setDate(1);sel=TODAY;renderCal();renderDay()};
+$('#clearSample').onclick=()=>{snap();S.entries=[];S.sample=false;save();render();toast('예시를 지웠습니다',false,true)};
+
+/* 탭 */
+function showTab(n){$$('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==n)}
+$('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
+
+/* 붙여넣기 */
+function normTime(t){let m=t.match(/(\d{1,2})\s*[:시]\s*(\d{2})?/);if(!m){m=t.match(/^(\d{1,2})(\d{2})$/);if(!m)return null}const h=+m[1],mi=+(m[2]||0);return h<24&&mi<60?pad(h)+':'+pad(mi):null}
+function parseLine(line){
+  const y=new Date().getFullYear();let date=null,rest=line;
+  let m=line.match(/(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})/);
+  if(m)date=m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+  else if(m=line.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))date=y+'-'+pad(m[1])+'-'+pad(m[2]);
+  else if(m=line.match(/(?:^|\s)(\d{1,2})[.\/](\d{1,2})(?![:\d])/))date=y+'-'+pad(m[1])+'-'+pad(m[2]);
+  if(!date)return null;rest=line.replace(m[0],' ');
+  const ts=[...rest.matchAll(/\d{1,2}\s*[:시]\s*\d{0,2}분?|\b\d{4}\b/g)].map(x=>normTime(x[0])).filter(Boolean);
+  if(ts.length<2)return null;
+  const kw=[['야자','야자 감독'],['맞춤','맞춤형 방과후'],['방과후','방과후'],['수능','수능 이후 프로그램'],['면접','면접 지도'],['출장','출장'],['초과','초과근무'],['시간외','초과근무']];
+  const k=kw.find(([w])=>rest.includes(w));
+  let words=rest.replace(/\d{1,2}\s*[:시]\s*\d{0,2}분?|\b\d{4}\b/g,' ').split(/[\t,]+/).map(w=>w.replace(/[~\-–]/g,'').trim()).filter(w=>w&&!(k&&w===k[0]||k&&w===k[1]));
+  if(mins(ts[1])<=mins(ts[0]))return null;
+  return {date,s:ts[0],e:ts[1],type:k?k[1]:'기타',name:words[0]||'',memo:words.slice(1).join(' ')};
+}
+let parsed=[];
+$('#parseBtn').onclick=()=>{
+  const lines=$('#pasteBox').value.split(/\r?\n/).filter(l=>l.trim());parsed=[];let fail=[];
+  lines.forEach(l=>{const p=parseLine(l);p?parsed.push(p):fail.push(l)});
+  $('#pastePrev').innerHTML=parsed.map(p=>{const c=clash(p.date,p.s,p.e);return '<div class="r'+(c.length?' no':'')+'"><span style="color:'+COLOR[p.type]+';font-weight:700;font-size:13px">'+esc(p.type)+'</span><b>'+esc(lab(p.date))+' '+esc(p.s)+'–'+esc(p.e)+'</b><span>'+esc(p.name)+(c.length?' <b>겹침: '+esc(c.map(nm).join(', '))+'</b>':'')+'</span></div>'}).join('')+(fail.length?'<p class="warn">읽지 못한 줄 '+fail.length+'개: '+fail.slice(0,3).map(esc).join(' / ')+'</p>':'');
+  $('#importBtn').disabled=!parsed.length;
+};
+$('#importBtn').onclick=()=>{snap();dropSample();parsed.forEach(p=>S.entries.push(Object.assign({id:uid()},p)));const n=parsed.length;parsed=[];$('#pasteBox').value='';$('#pastePrev').innerHTML='';$('#importBtn').disabled=true;save();render();toast(n+'건 등록했습니다',false,true)};
+
+/* 나이스 가져오기 */
+const DT='(20\\d{2})\\s*[.\\-\\/년]\\s*(\\d{1,2})\\s*[.\\-\\/월]\\s*(\\d{1,2})\\s*일?(?:\\s*\\([월화수목금토일]\\))?';
+const TM='\\d{1,2}\\s*[:시]\\s*\\d{2}';
+const RANGE=new RegExp(DT+'(?:\\s*('+TM+'))?\\s*[~\\t]\\s*'+DT+'(?:\\s*('+TM+'))?');
+const DALL=new RegExp(DT,'g');
+function neisRow(text,kind){
+  const ds=[...text.matchAll(DALL)];if(!ds.length)return [];
+  const D=(a,b,c)=>a+'-'+pad(b)+'-'+pad(c);
+  const rest=text.replace(DALL,' ');
+  const ts=[...rest.matchAll(new RegExp(TM,'g'))].map(m=>normTime(m[0])).filter(Boolean);
+  const type=kind!=='auto'?kind:/출장/.test(text)?'출장':/초과|시간외/.test(text)?'초과근무':'기타';
+  const cells=text.split('\t').map(w=>w.replace(DALL,'').trim()).filter(w=>w&&w.length<60&&!/^[\d\s:~\-–.\/()시분년월일화수목금토]+$/.test(w)&&!/^(출장|초과근무|승인|결재|완료|신청|반려|관내|관외|평일|휴일|[0-9]+(시간|분)?)$/.test(w));
+  const name=cells[0]||'',memo=cells.slice(1,3).join(' ');
+  let d1=D(ds[0][1],ds[0][2],ds[0][3]),d2=d1,s=ts[0]||'08:00',e=ts[1]||'23:59';
+  const r=text.match(RANGE);
+  if(r){const a=D(r[1],r[2],r[3]),b=D(r[5],r[6],r[7]),span=(pd(b)-pd(a))/864e5;if(span>=0&&span<=31){d1=a;d2=b;if(r[4]&&r[8]){s=normTime(r[4])||s;e=normTime(r[8])||e}}}
+  const out=[];
+  if(d1===d2){if(mins(e)<=mins(s))e='23:59';out.push({date:d1,s,e,type,name,memo})}
+  else for(let d=pd(d1);ymd(d)<=d2;d=addD(d,1)){const k=ymd(d);out.push({date:k,s:k===d1?s:'00:00',e:k===d2?e:'23:59',type,name,memo:(memo+' (여러 날 출장)').trim()})}
+  return out;
+}
+let imp=[];
+const nStat=(t,bad)=>{const n=$('#nStatus');n.textContent=t;n.style.color=bad?'var(--red)':''};
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)})}
+function headDrop(c){
+  const d=new Set(),real=c.some(v=>/(실적|인정|근무).*(시작|종료|시각)/.test(v));
+  c.forEach((v,i)=>{if(/(신청일|결재일|승인일|등록일|작성일|처리일)/.test(v)||/(인정시간|초과시간|시간수|합계|총시간)/.test(v)||real&&/신청.*(시작|종료|시각|시간)/.test(v))d.add(i)});
+  return d;
+}
+async function readSheet(file){
+  await loadXLSX();const buf=await file.arrayBuffer();let wb;
+  if(/\.csv$/i.test(file.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('euc-kr').decode(buf)}wb=XLSX.read(t,{type:'string',raw:true})}
+  else wb=XLSX.read(buf,{type:'array',cellDates:true});
+  const lines=[];
+  wb.SheetNames.forEach(n=>{
+    let drop=new Set();
+    XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,dateNF:'yyyy-mm-dd',defval:''}).forEach(r=>{
+      const c=r.map(v=>String(v).replace(/\s+/g,' ').trim()),j=c.join('\t');
+      if(!DALL.test(j)){DALL.lastIndex=0;if(c.filter(v=>/(일자|일시|기간|시작|종료|시각|사유|목적|출장지|구분)/.test(v)).length>=2)drop=headDrop(c);return}
+      DALL.lastIndex=0;lines.push(c.filter((v,i)=>!drop.has(i)).join('\t'));
+    });
+  });
+  return lines;
+}
+async function handleFiles(files){
+  files=[...files];if(!files.length)return;let got=[],fail=[];
+  for(const f of files){
+    try{
+      if(/^image\//.test(f.type)){fail.push(f.name+' (이미지는 읽을 수 없어요. 나이스에서 엑셀로 내려받아 주세요)');continue}
+      else{nStat('엑셀 파일을 읽는 중…');const lines=await readSheet(f);lines.forEach(l=>got=got.concat(neisRow(l,$('#nKind').value)))}
+    }catch(e){fail.push(f.name+(e&&e.code==='images_unavailable'?' (이 화면에선 캡처 읽기를 쓸 수 없어요)':e&&e.code==='not_granted'?' (Claude 사용을 허용해야 캡처를 읽을 수 있어요)':e&&e.code==='invalid_json'?' (표를 읽지 못했어요. 더 선명한 캡처로 다시 시도해 주세요)':e&&e.message==='lib'?' (엑셀 읽기 도구를 불러오지 못했어요)':''))}
+  }
+  const seen=new Set(imp.map(r=>r.date+r.s+r.e+r.type));
+  got.forEach(r=>{const k=r.date+r.s+r.e+r.type;if(!seen.has(k)){seen.add(k);r.on=true;imp.push(r)}});
+  imp.forEach(r=>{if(dup(r))r.on=false});
+  nStat(got.length?got.length+'건을 읽었어요. 내용을 확인하고 등록하세요.'+(fail.length?' 실패: '+fail.join(', '):''):'읽어 낸 일정이 없어요.'+(fail.length?' '+fail.join(', '):' 날짜·시간이 들어 있는 파일인지 확인해 주세요.'),!got.length);
+  renderImp();
+}
+const dup=r=>S.entries.some(x=>x.date===r.date&&x.s===r.s&&x.e===r.e&&x.type===r.type);
+function impStatus(r){if(dup(r))return '<span class="st d">이미 등록됨</span>';if(!r.date||!r.s||!r.e||mins(r.e)<=mins(r.s))return '<span class="st x">날짜·시간 확인</span>';const c=clash(r.date,r.s,r.e);return c.length?'<span class="st x">겹침: '+esc(c.map(y=>nm(y)+' '+y.s+'–'+y.e).join(', '))+'</span>':'<span class="st">새 일정</span>'}
+function renderImp(){
+  $('#nBtns').hidden=!imp.length;
+  if(!imp.length){$('#nPrev').innerHTML='';return}
+  $('#nPrev').innerHTML='<div class="np h"><span></span><span>종류</span><span>날짜</span><span>시작</span><span>끝</span><span>내용</span><span>확인</span></div>'+imp.map((r,i)=>'<div class="np" data-i="'+i+'"><input type="checkbox" data-k="on" aria-label="등록"'+(r.on?' checked':'')+'><select data-k="type">'+TYPES.map(([t])=>'<option'+(t===r.type?' selected':'')+'>'+t+'</option>').join('')+'</select><input type="date" data-k="date" value="'+esc(r.date)+'"><input type="time" data-k="s" value="'+esc(r.s)+'"><input type="time" data-k="e" value="'+esc(r.e)+'"><input data-k="name" value="'+esc(r.name)+'" aria-label="내용"><span class="stc">'+impStatus(r)+'</span></div>').join('');
+}
+$('#nPrev').addEventListener('input',e=>{const row=e.target.closest('[data-i]');if(!row)return;const r=imp[row.dataset.i],k=e.target.dataset.k;r[k]=k==='on'?e.target.checked:e.target.value;row.querySelector('.stc').innerHTML=impStatus(r)});
+$('#nPick').onclick=()=>$('#nFile').click();
+$('#nFile').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
+const drop=$('#drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>handleFiles(e.dataTransfer.files));
+$('#nImport').onclick=()=>{
+  const ok=imp.filter(r=>r.on&&!dup(r)&&r.date&&r.s&&r.e&&mins(r.e)>mins(r.s));
+  if(!ok.length)return toast('등록할 일정을 하나 이상 고르세요',true);
+  snap();dropSample();let bad=0;
+  ok.forEach(r=>{if(clash(r.date,r.s,r.e).length)bad++;S.entries.push({id:uid(),date:r.date,s:r.s,e:r.e,type:r.type,name:r.name,memo:r.memo||''})});
+  imp=imp.filter(r=>!ok.includes(r));save();render();renderImp();nStat('');
+  toast(ok.length+'건 등록'+(bad?' — '+bad+'건이 다른 일정과 겹칩니다':''),bad>0,true);
+};
+$('#nClear').onclick=()=>{imp=[];renderImp();nStat('')};
+
+/* 빈 시간 찾기 */
+$('#dFrom').value=TODAY;$('#dTo').value=ymd(addD(new Date(),27));
+let found=[];
+$('#findBtn').onclick=()=>{
+  const f=$('#dFrom').value,t=$('#dTo').value,s=$('#dS').value,e=$('#dE').value,ds=checked('#dDays');
+  if(!f||!t||!s||!e||mins(e)<=mins(s))return toast('기간과 시간을 확인하세요',true);
+  found=[];for(let d=pd(f);ymd(d)<=t;d=addD(d,1))if(ds.includes(d.getDay())){const k=ymd(d);found.push({date:k,c:clash(k,s,e)})}
+  const ok=found.filter(x=>!x.c.length).length;
+  $('#findRes').innerHTML='<p><b>'+ok+'일</b> 가능 · '+(found.length-ok)+'일 겹침</p>'+found.map((x,i)=>'<label class="r'+(x.c.length?' no':'')+'"><input type="checkbox" data-i="'+i+'"'+(x.c.length?' disabled':' checked')+' style="width:20px;min-height:20px"><b>'+esc(lab(x.date))+'</b><span>'+(x.c.length?'<b>겹침</b> '+esc(x.c.map(y=>nm(y)+' '+y.s+'–'+y.e).join(', ')):'가능')+'</span></label>').join('');
+  $('#findAdd').hidden=!ok;
+};
+$('#findAddBtn').onclick=()=>{
+  const s=$('#dS').value,e=$('#dE').value,idx=$$('#findRes input:checked').map(i=>+i.dataset.i);
+  if(!idx.length)return toast('날짜를 하나 이상 고르세요',true);
+  snap();dropSample();idx.forEach(i=>S.entries.push({id:uid(),date:found[i].date,s,e,type:$('#dType').value,name:$('#dName').value.trim(),memo:''}));
+  save();render();$('#findBtn').click();toast(idx.length+'회차 등록했습니다',false,true);
+};
+
+/* 출석부 */
+function progs(){const m=new Map();S.entries.filter(x=>ATT_TYPES.includes(x.type)).forEach(x=>{const k=x.type+'|'+x.name;m.set(k,(m.get(k)||0)+1)});return [...m].sort()}
+function renderAttOpts(){const v=$('#aProg').value;$('#aProg').innerHTML=progs().map(([k,n])=>{const[t,nmv]=k.split('|');return '<option value="'+esc(k)+'">'+esc(t+(nmv?' · '+nmv:''))+' ('+n+'회)</option>'}).join('')||'<option value="">등록된 방과후·프로그램이 없습니다</option>';if(v&&[...$('#aProg').options].some(o=>o.value===v))$('#aProg').value=v}
+$('#aStu').value=S.students||'';
+function attData(){
+  const [t,n]=($('#aProg').value||'|').split('|'),f=$('#aFrom').value,to=$('#aTo').value;
+  const ss=S.entries.filter(x=>x.type===t&&x.name===n&&(!f||x.date>=f)&&(!to||x.date<=to)).sort((a,b)=>(a.date+a.s).localeCompare(b.date+b.s));
+  const stu=$('#aStu').value.split(/\r?\n/).map(l=>l.replace(/\t/g,' ').trim()).filter(Boolean);
+  return {t,n,ss,stu};
+}
+function renderAtt(){
+  const {ss,stu}=attData();const bad=ss.filter(x=>C.hit[x.id]);
+  $('#attWarn').innerHTML=bad.length?'<div class="alert bad">'+bad.length+'개 회차가 다른 일정과 겹칩니다: '+bad.map(x=>esc(lab(x.date))).join(', ')+'</div>':'';
+  if(!ss.length){$('#attTable').innerHTML='<p class="hint">선택한 프로그램의 회차가 없습니다.</p>';return}
+  const tot=ss.reduce((a,x)=>a+mins(x.e)-mins(x.s),0);
+  $('#attTable').innerHTML='<table class="att"><thead><tr><th>번호</th><th>이름</th>'+ss.map((x,i)=>'<th class="'+(C.hit[x.id]?'x':'')+'">'+(i+1)+'회<br>'+esc(lab(x.date))+'<br>'+esc(x.s)+'–'+esc(x.e)+'</th>').join('')+'</tr></thead><tbody>'+(stu.length?stu:['','','']).map((s,i)=>'<tr><td>'+(i+1)+'</td><td class="nm">'+esc(s)+'</td>'+ss.map(()=>'<td></td>').join('')+'</tr>').join('')+'</tbody></table><p class="hint">총 '+ss.length+'회차 · 지도 시간 '+Math.floor(tot/60)+'시간 '+(tot%60)+'분</p>';
+}
+['#aProg','#aFrom','#aTo'].forEach(id=>$(id).onchange=renderAtt);
+$('#aStu').oninput=()=>{S.students=$('#aStu').value;renderAtt();save()};
+function attRows(){const {t,n,ss,stu}=attData();const tot=ss.reduce((a,x)=>a+mins(x.e)-mins(x.s),0);return [[t+(n?' · '+n:'')+' 출석부'],['번호','이름',...ss.map((x,i)=>(i+1)+'회 '+lab(x.date)+' '+x.s+'-'+x.e)],...(stu.length?stu:['']).map((s,i)=>[i+1,s,...ss.map(()=>'')]),[],['총 회차',ss.length,'지도 시간(분)',tot]]}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+async function dl(filename,data){
+  try{const type=/\.json$/.test(filename)?'application/json':'text/csv;charset=utf-8';const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('파일을 저장했습니다')}
+  catch(e){toast('파일 저장이 막혔어요. 복사 버튼을 써 주세요',true)}
+}
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('복사가 막혔어요. 표를 드래그해서 복사해 주세요',true)}}
+$('#csvBtn').onclick=()=>{const {n,t}=attData();dl('출석부_'+(n||t||'프로그램').replace(/[^\p{L}\p{N} _-]/gu,'')+'.csv',csv(attRows()))};
+$('#copyBtn').onclick=()=>copy(attRows().map(r=>r.join('\t')).join('\n'),'복사했습니다. 엑셀이나 한글 표에 붙여넣으세요');
+
+/* 설정·백업 */
+$('#presetSave').onclick=()=>{const p=$('#presetBox').value.split(/\r?\n/).map(l=>l.split(/[,\t]/).map(x=>x.trim())).filter(a=>a.length>=3&&normTime(a[1])&&normTime(a[2])).map(a=>[a[0],normTime(a[1]),normTime(a[2])]);if(!p.length)return toast('형식을 확인하세요: 이름, 16:40, 17:30',true);S.presets=p;save();renderPresets();toast('시간 버튼을 저장했습니다')};
+const allRows=()=>[['날짜','요일','시작','끝','종류','프로그램명','메모','겹침'],...[...S.entries].sort((a,b)=>(a.date+a.s).localeCompare(b.date+b.s)).map(x=>[x.date,WK[pd(x.date).getDay()],x.s,x.e,x.type,x.name,x.memo||'',C.hit[x.id]?'겹침':''])];
+$('#expCsv').onclick=()=>dl('교사일정_전체.csv',csv(allRows()));
+$('#expJson').onclick=()=>dl('교사일정_백업_'+TODAY+'.json',JSON.stringify(S));
+$('#copyJson').onclick=()=>copy(JSON.stringify(S),'백업 내용을 복사했습니다');
+$('#impBtn').onclick=()=>{try{const o=JSON.parse($('#impBox').value);if(!Array.isArray(o.entries))throw 0;snap();S=Object.assign({presets:DEF_PRESETS,students:''},o,{sample:false});S.entries=S.entries.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&/^\d\d:\d\d$/.test(x.s)&&/^\d\d:\d\d$/.test(x.e)&&COLOR[x.type]);save();renderPresets();render();toast('불러왔습니다',false,true)}catch(e){toast('백업 내용을 읽지 못했어요',true)}};
+$('#wipe').onclick=()=>{snap();S.entries=[];S.sample=false;save();render();toast('모두 삭제했습니다',false,true)};
+
+renderPresets();render();
+window.addEventListener('resize',()=>{clearTimeout(renderCal.t);renderCal.t=setTimeout(renderCal,200)});
+
+(()=>{let ok=true;try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e){ok=false}
+$('#saveState').textContent=ok?'이 컴퓨터 브라우저에 자동 저장됨 · 가끔 백업하세요':'이 브라우저는 저장이 막혀 있어요 — 백업 파일을 꼭 받아 두세요'})();
+}
+</script>
+</body>
+</html>
